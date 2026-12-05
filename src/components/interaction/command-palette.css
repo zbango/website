@@ -1,0 +1,118 @@
+.command-palette {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--terminal-border);
+  border-radius: 10px;
+  background: var(--terminal-chrome);
+  color: var(--terminal-ink);
+}
+
+.command-palette-header {
+  min-height: 44px;
+  margin-inline: 12px;
+  padding-inline: 4px;
+  border-bottom: 1px solid var(--terminal-border);
+  color: var(--terminal-soft);
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.command-palette-keys {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.command-palette-options {
+  position: relative;
+  display: grid;
+  max-height: min(236px, 30svh);
+  gap: 2px;
+  margin: 0;
+  padding: 5px 7px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--terminal-border) transparent;
+  scrollbar-width: thin;
+  list-style: none;
+  scroll-padding-block: 5px;
+  touch-action: pan-y;
+}
+
+.command-palette-option,
+.command-palette-empty {
+  min-height: 36px;
+  border-color: transparent;
+  border-radius: 6px;
+}
+
+.command-palette-option:hover {
+  background: var(--neutral-alpha-weak);
+}
+
+.command-palette-options [aria-selected="true"] .command-palette-option {
+  border-color: var(--brand-alpha-medium);
+  background: var(--brand-alpha-weak);
+}
+
+.command-palette-label {
+  display: grid;
+  grid-template-columns: minmax(8.7rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.command-palette-command {
+  color: var(--terminal-ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.command-palette-options [aria-selected="true"] .command-palette-command,
+.command-palette-options [aria-selected="true"] svg,
+.command-palette-selected-mark {
+  color: var(--terminal-mint);
+}
+
+.command-palette-empty,
+.command-palette-description {
+  color: var(--terminal-muted);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.command-palette-description {
+  min-width: 0;
+}
+
+.command-palette-selected-mark {
+  justify-self: end;
+}
+
+@media (max-width: 600px) {
+  .command-palette-header {
+    min-height: 36px;
+  }
+
+  .command-palette-keys {
+    display: none;
+  }
+
+  .command-palette-options {
+    max-height: min(174px, 30svh);
+  }
+
+  .command-palette-option {
+    min-height: 44px;
+  }
+
+  .command-palette-label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .command-palette-description {
+    font-size: 0.72rem;
+    white-space: normal;
+  }
+}

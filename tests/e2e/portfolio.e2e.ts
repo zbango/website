@@ -5,12 +5,18 @@ const projectPath = "/projects/yahuar-kart/";
 const projectIndex = "/portfolio/projects/";
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
+test.use({ reducedMotion: "reduce" });
+
 function commandInput(page: Page) {
-  return page.getByRole("textbox", { name: "Portfolio command" });
+  return page.getByRole("combobox", { name: "Portfolio command" });
 }
 
 function terminalOutput(page: Page) {
   return page.getByRole("region", { name: "Terminal output" });
+}
+
+function commandPalette(page: Page) {
+  return page.getByRole("listbox", { name: "Portfolio commands" });
 }
 
 function entries(page: Page) {
@@ -53,7 +59,7 @@ test("resolves every command and presents results inline", async ({ page }) => {
     entries(page)
       .nth(6)
       .getByRole("link", { name: /GitHub/ }),
-  ).toBeAttached();
+  ).toHaveAttribute("href", "https://github.com/zbango");
   await expect(
     entries(page)
       .nth(7)
@@ -175,34 +181,131 @@ test("completes commands and project targets with Tab without trapping focus", a
 
   await input.fill("/not-a-command");
   await input.press("Tab");
-  await expect(page.getByRole("button", { name: "Submit command", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^(commands|command palette)$/i })).toBeFocused();
+  await input.press("Tab");
+  await expect(input).not.toBeFocused();
 });
 
-test("automatically scrolls the transcript to the latest response", async ({ page }) => {
+test("filters the command palette and executes a keyboard selection", async ({ page }) => {
   await page.goto("/");
-  for (const command of ["/help", "/open yahuar-kart", "/projects", "/skills", "/now"]) {
+  const input = commandInput(page);
+  const menu = commandPalette(page);
+
+  await input.fill("/");
+  await expect(menu).toBeVisible();
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+  await expect(input).toBeFocused();
+  const firstId = await menu.getByRole("option").first().getAttribute("id");
+  const secondId = await menu.getByRole("option").nth(1).getAttribute("id");
+  expect(firstId).toBeTruthy();
+  expect(secondId).toBeTruthy();
+
+  await expect(input).toHaveAttribute("aria-activedescendant", firstId!);
+  await expect(menu.getByRole("option", { selected: true })).toHaveAttribute("id", firstId!);
+  await input.press("ArrowDown");
+  await expect(input).toHaveAttribute("aria-activedescendant", secondId!);
+  await input.press("ArrowUp");
+  await expect(input).toHaveAttribute("aria-activedescendant", firstId!);
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect(
+    entries(page).last().getByRole("heading", { name: "About", exact: true }),
+  ).toBeVisible();
+
+  await input.fill("/pro");
+  await expect(menu.getByRole("option")).toHaveCount(1);
+  const projectOption = menu.getByRole("option", { name: /^\/projects(?:\s|$)/u });
+  await expect(projectOption).toContainText(/browse the projects/i);
+  await expect(projectOption.locator("svg")).toBeAttached();
+  await input.press("Enter");
+  await expect(
+    entries(page).last().getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeVisible();
+  await expect(menu).not.toBeVisible();
+});
+
+test("dismisses the palette and executes a subsequent pointer selection", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const input = commandInput(page);
+  const menu = commandPalette(page);
+
+  await input.fill("/sk");
+  await expect(menu).toBeVisible();
+  await input.press("Escape");
+  await expect(menu).not.toBeVisible();
+  await expect(input).toHaveValue("/sk");
+  await expect(input).toBeFocused();
+
+  await input.fill("/ski");
+  const option = menu.getByRole("option").filter({ hasText: "/skills" });
+  await expect(option).toBeVisible();
+  if (isMobile) await option.tap();
+  else await option.click();
+
+  await expect(
+    entries(page).last().getByRole("heading", { name: "Skills", exact: true }),
+  ).toBeVisible();
+  await expect(menu).not.toBeVisible();
+});
+
+test("restores prompt focus after keyboard, shortcut, and inline commands @desktop", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const input = commandInput(page);
+  await submit(page, "/about");
+  await expect(entries(page)).toHaveCount(1);
+  await expect(input).toBeFocused();
+
+  await shortcut(page, "/projects").click();
+  await expect(entries(page)).toHaveCount(2);
+  await expect(input).toBeFocused();
+
+  await entries(page).last().getByRole("button", { name: "Open Yahuar Kart", exact: true }).click();
+  await expect(entries(page)).toHaveCount(3);
+  await expect(input).toBeFocused();
+});
+
+test("follows new output until the visitor reviews earlier results", async ({ page }) => {
+  await page.goto("/");
+  for (const [index, command] of [
+    "/help",
+    "/open yahuar-kart",
+    "/projects",
+    "/skills",
+    "/now",
+  ].entries()) {
     await submit(page, command);
+    await expect(entries(page)).toHaveCount(index + 1);
   }
 
-  await expect(entries(page)).toHaveCount(5);
+  const output = terminalOutput(page);
   await expect(
     entries(page).last().getByRole("heading", { name: "Now", exact: true }),
   ).toBeInViewport();
-  await expect
-    .poll(() =>
-      terminalOutput(page).evaluate((output) => ({
-        overflow: output.scrollHeight > output.clientHeight,
-        scrolled: output.scrollTop > 0,
-        latestStartVisible: (() => {
-          const last = Array.from(output.querySelectorAll(".terminal-entry")).at(-1);
-          const offset = last
-            ? last.getBoundingClientRect().top - output.getBoundingClientRect().top
-            : -1;
-          return offset >= -2 && offset <= 24;
-        })(),
-      })),
-    )
-    .toEqual({ overflow: true, scrolled: true, latestStartVisible: true });
+  await expect.poll(() => output.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+  await output.hover();
+  await page.mouse.wheel(0, -10_000);
+  await expect.poll(() => output.evaluate((el) => el.scrollTop)).toBeLessThan(3);
+  await expect(page.getByRole("button", { name: "Jump to latest" })).toBeVisible();
+  await expect(
+    entries(page).first().getByRole("heading", { name: "Help", exact: true }),
+  ).toBeInViewport();
+  await submit(page, "/contact");
+  await expect(entries(page)).toHaveCount(6);
+  await expect.poll(() => output.evaluate((el) => el.scrollTop)).toBeLessThan(3);
+  await expect(
+    entries(page).first().getByRole("heading", { name: "Help", exact: true }),
+  ).toBeInViewport();
+
+  await page.getByRole("button", { name: "Jump to latest" }).click();
+  await expect(
+    entries(page).last().getByRole("heading", { name: "Contact", exact: true }),
+  ).toBeInViewport();
 });
 
 test("animates the native mascot around actual input and goes to sleep when inactive", async ({
@@ -218,6 +321,8 @@ test("animates the native mascot around actual input and goes to sleep when inac
   await page.clock.fastForward(46_000);
   await expect(mascot).toHaveAttribute("data-state", "sleeping");
 
+  await input.focus();
+  await expect(mascot).toHaveAttribute("data-state", "listening");
   await input.fill("/about");
   await expect(mascot).toHaveAttribute("data-state", "listening");
   const states = await mascot.evaluateHandle((element) => {
@@ -237,7 +342,6 @@ test("animates the native mascot around actual input and goes to sleep when inac
   await expect(
     entries(page).last().getByRole("heading", { name: "About", exact: true }),
   ).toBeVisible();
-  await expect(mascot).toHaveAttribute("data-state", "idle");
   await expect(mascot).toHaveAttribute("data-mood", "happy");
   expect(await states.jsonValue()).toContain("thinking");
   await states.dispose();
@@ -249,8 +353,10 @@ test("animates the native mascot around actual input and goes to sleep when inac
 test("moves the native mascot's gaze with the pointer and wakes it from sleep @desktop", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install();
   await page.goto("/");
+  await page.clock.fastForward(2_000);
   const mascot = page.locator(".terminal-character");
   const nativeMascot = mascot
     .locator("[aria-label]")
@@ -268,6 +374,44 @@ test("moves the native mascot's gaze with the pointer and wakes it from sleep @d
   await expect.poll(gaze).toBeLessThan(0);
   await page.mouse.move(640, 410);
   await expect.poll(gaze).toBeGreaterThan(0);
+});
+
+test("greeting motion can be skipped and does not replay in the session", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install();
+  await page.goto("/");
+  const greeting = page.getByRole("heading", { name: "Hey, stranger.", exact: true });
+  const skip = page.getByRole("button", { name: "Skip animation", exact: true });
+  const mascot = page.locator(".terminal-character");
+
+  await expect(greeting).toBeAttached();
+  await expect(mascot).toHaveAttribute("data-state", "speaking");
+  await expect(skip).toBeVisible();
+  await skip.click();
+  await expect(greeting).toBeVisible();
+  await expect(skip).not.toBeVisible();
+
+  await page.reload();
+  await expect(greeting).toBeVisible();
+  await expect(skip).not.toBeVisible();
+  await expect(mascot).not.toHaveAttribute("data-state", "speaking");
+});
+
+test("keeps the prompt and rich results usable during short response motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const input = commandInput(page);
+  await input.fill("/projects");
+  await expect(input).toBeFocused();
+  await input.press("Enter");
+
+  const projects = entries(page).last();
+  await expect(
+    projects.getByRole("button", { name: "Open Yahuar Kart", exact: true }),
+  ).toBeVisible();
+  await submit(page, "/open yahuar-kart");
+  const project = entries(page).last();
+  await expect(project.getByRole("img", { name: /a red kart/i })).toBeVisible();
 });
 
 test("honors reduced motion while keeping mascot feedback", async ({ page }) => {
@@ -335,6 +479,10 @@ test("passes automated WCAG checks on the terminal and inline project details", 
   };
 
   await test.step("initial terminal", check);
+  await commandInput(page).fill("/");
+  await expect(commandPalette(page)).toBeVisible();
+  await test.step("open command palette", check);
+  await commandInput(page).press("Escape");
   await submit(page, "/open yahuar-kart");
   await expect(
     entries(page).last().getByRole("heading", { name: "Yahuar Kart", exact: true }),
@@ -354,6 +502,11 @@ test("fits both desktop review sizes and supports keyboard navigation @desktop",
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
     await expect(commandInput(page)).toBeInViewport();
+    const terminal = await page.locator(".terminal-window").boundingBox();
+    expect(terminal?.width).toBeGreaterThanOrEqual(960);
+    expect(terminal?.width).toBeLessThanOrEqual(1120);
+    expect(terminal?.height).toBeGreaterThanOrEqual(height - 48);
+    await expect(page.locator(".terminal-footer")).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 });
@@ -361,6 +514,16 @@ test("fits both desktop review sizes and supports keyboard navigation @desktop",
 test("fits the mobile review size and supports touch exploration @mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  const shortcutButtons = page.locator(".terminal-shortcuts button");
+  expect(
+    await shortcutButtons.evaluateAll((buttons) =>
+      buttons.every(
+        (button, index) =>
+          index === 0 ||
+          buttons[index - 1].getBoundingClientRect().right <= button.getBoundingClientRect().left,
+      ),
+    ),
+  ).toBe(true);
   await shortcut(page, "/projects").tap();
   await expect(
     entries(page).last().getByRole("heading", { name: "Projects", exact: true }),
@@ -370,4 +533,23 @@ test("fits the mobile review size and supports touch exploration @mobile", async
     entries(page).last().getByRole("heading", { name: "Yahuar Kart", exact: true }),
   ).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("keeps the focused mobile prompt reachable when usable height shrinks @mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const input = commandInput(page);
+  await input.fill("/pro");
+  await expect(commandPalette(page)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 530 });
+  const terminal = await page.locator(".terminal-window").boundingBox();
+  expect(terminal?.height).toBe(514);
+  await expect(input).toBeInViewport();
+  await expect(input).toBeFocused();
+  await input.press("Enter");
+  await expect(
+    entries(page).last().getByRole("heading", { name: "Projects", exact: true }),
+  ).toBeInViewport();
 });

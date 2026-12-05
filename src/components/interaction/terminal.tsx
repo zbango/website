@@ -2,17 +2,18 @@
 
 import {
   Animation,
+  Background,
   Button,
   Column,
   Heading,
   Icon,
-  InlineCode,
   Input,
   Kbd,
   Mascot,
   Row,
   StatusIndicator,
   Text,
+  useReducedMotion,
 } from "@once-ui-system/core";
 import {
   useEffect,
@@ -22,46 +23,107 @@ import {
   useTransition,
   type FormEvent,
   type KeyboardEvent,
+  type PointerEvent,
 } from "react";
-import { getCompletions, resolveTerminalCommand, type TerminalCommand } from "@/lib/commands";
+import { resolveTerminalCommand, type TerminalCommand } from "@/lib/commands";
+import { useCommandPalette } from "./command-palette";
+import { TerminalLetter, TerminalType } from "./terminal-motion";
 import { responseTitle, TerminalResponse } from "./terminal-response";
 
 const shortcuts = ["/help", "/about", "/projects", "/skills", "/clear"];
+const welcomeKey = "portfolio:v4:welcome";
 const idleAfter = 45_000;
 const effectLabel = {
   idle: "Ready for input",
   listening: "Listening",
   thinking: "Processing command",
+  speaking: "Responding",
   sleeping: "Sleeping",
 };
+const acknowledgements = {
+  help: "Here’s what you can explore.",
+  about: "Here’s the short version.",
+  projects: "Here are my published projects.",
+  experience: "Here’s my professional focus.",
+  skills: "Here’s what I work with.",
+  now: "Here’s what I’m exploring now.",
+  contact: "Let’s get in touch.",
+  open: "Project details are ready.",
+  clear: "",
+} as const;
 
-type Entry = { id: number; query: string; command: TerminalCommand | null; focus: boolean };
+type Entry = { id: number; query: string; command: TerminalCommand | null };
+type Playback = "welcome" | number | null;
+
+function acknowledgement(command: TerminalCommand | null) {
+  if (!command) return "I didn’t recognize that command.";
+  if (command.intent === "open" && !command.project) return "Let’s find a project.";
+  return acknowledgements[command.intent];
+}
 
 export function Terminal() {
   const input = useRef<HTMLInputElement>(null);
   const scrollback = useRef<HTMLElement>(null);
-  const latestHeading = useRef<HTMLHeadingElement>(null);
+  const latestRow = useRef<HTMLDivElement>(null);
   const history = useRef<string[]>([]);
   const historyIndex = useRef(-1);
   const savedDraft = useRef("");
   const activity = useRef(() => {});
   const sequence = useRef(0);
+  const welcomeSeen = useRef(false);
+  const following = useRef(true);
+  const userScrolling = useRef(false);
   const [draft, setDraft] = useState("");
+  const [promptFocused, setPromptFocused] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [bootVisible, setBootVisible] = useState(true);
   const [announcement, setAnnouncement] = useState("");
   const [sleeping, setSleeping] = useState(false);
+  const [showJump, setShowJump] = useState(false);
+  const [playback, setPlayback] = useState<Playback>(null);
   const [pending, startTransition] = useTransition();
+  const { prefersReducedMotion } = useReducedMotion();
   const latest = entries.at(-1);
-  const completions = getCompletions(draft).filter((choice) => choice !== draft);
-  const canComplete = completions.length > 0 || draft.toLowerCase() === "/open";
-  const state = pending ? "thinking" : sleeping ? "sleeping" : draft ? "listening" : "idle";
+  const activePlayback = prefersReducedMotion ? null : playback;
+  const palette = useCommandPalette(draft, run, completeDraft);
+  const state = pending
+    ? "thinking"
+    : activePlayback !== null
+      ? "speaking"
+      : sleeping
+        ? "sleeping"
+        : promptFocused || draft
+          ? "listening"
+          : "idle";
   const mood =
-    state !== "idle" || !latest
+    state === "sleeping" || draft || !latest
       ? "neutral"
       : latest.command && (latest.command.intent !== "open" || latest.command.project)
         ? "happy"
         : "confused";
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const frame = window.requestAnimationFrame(() => {
+      if (welcomeSeen.current) return;
+      welcomeSeen.current = true;
+      let seen = false;
+      try {
+        seen = sessionStorage.getItem(welcomeKey) === "1";
+        sessionStorage.setItem(welcomeKey, "1");
+      } catch {}
+      if (!seen && !media.matches && history.current.length === 0) setPlayback("welcome");
+    });
+
+    function stopMotion(event: MediaQueryListEvent) {
+      if (event.matches) setPlayback(null);
+    }
+
+    media.addEventListener("change", stopMotion);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      media.removeEventListener("change", stopMotion);
+    };
+  }, []);
 
   useEffect(() => {
     let lastActivity = Date.now();
@@ -99,47 +161,88 @@ export function Terminal() {
 
   useLayoutEffect(() => {
     const pane = scrollback.current;
-    const heading = latestHeading.current;
-    if (!pane) return;
-    if (!latest) {
-      pane.scrollTop = 0;
+    const row = latestRow.current;
+    if (!latest || !pane || !row) return;
+    if (!following.current) {
+      setShowJump(true);
       return;
     }
-    if (!heading) return;
     const frame = window.requestAnimationFrame(() => {
-      const row = heading.closest<HTMLElement>(".terminal-reveal");
-      if (row) pane.scrollTop = row.offsetTop;
-      if (latest.focus) heading.focus({ preventScroll: true });
+      if (following.current) pane.scrollTop = row.offsetTop;
     });
     return () => window.cancelAnimationFrame(frame);
   }, [latest]);
 
-  function changeDraft(value: string) {
+  function trackUserScroll() {
+    userScrolling.current = true;
+  }
+
+  function updateScrollPosition() {
+    if (!userScrolling.current) return;
+    const pane = scrollback.current;
+    const row = latestRow.current;
+    if (!pane || !row) return;
+    following.current =
+      pane.scrollTop >= row.offsetTop - 12 ||
+      pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 8;
+    setShowJump(!following.current);
+  }
+
+  function jumpToLatest() {
+    const pane = scrollback.current;
+    const row = latestRow.current;
+    if (!pane || !row) return;
+    following.current = true;
+    userScrolling.current = false;
+    setShowJump(false);
+    pane.scrollTop = row.offsetTop;
+    input.current?.focus({ preventScroll: true });
+  }
+
+  function finish(id: Exclude<Playback, null>) {
+    setPlayback((current) => (current === id ? null : current));
+  }
+
+  function completeDraft(value: string) {
     activity.current();
+    userScrolling.current = false;
     setDraft(value);
     historyIndex.current = -1;
   }
 
-  function run(value: string, focus = false) {
+  function changeDraft(value: string) {
+    palette.onDraftChange(value);
+    completeDraft(value);
+  }
+
+  function run(value: string) {
     const query = value.trim();
     if (!query) return;
     activity.current();
+    userScrolling.current = false;
     history.current.unshift(query);
     historyIndex.current = -1;
     savedDraft.current = "";
+    palette.close();
     setDraft("");
+    setPlayback(null);
+
+    if (window.matchMedia("(pointer: fine)").matches) {
+      input.current?.focus({ preventScroll: true });
+    }
 
     startTransition(() => {
       const command = resolveTerminalCommand(query);
       if (command?.intent === "clear") {
         setEntries([]);
-        setBootVisible(false);
+        following.current = true;
+        setShowJump(false);
         setAnnouncement("Terminal output cleared.");
-        if (focus) input.current?.focus();
         return;
       }
       const id = ++sequence.current;
-      setEntries((current) => [...current, { id, query, command, focus }]);
+      setEntries((current) => [...current, { id, query, command }]);
+      if (!prefersReducedMotion && following.current) setPlayback(id);
       setAnnouncement(`Result ${id}. ${responseTitle(command)}.`);
     });
   }
@@ -150,18 +253,11 @@ export function Terminal() {
   }
 
   function onPromptKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || palette.onKeyDown(event)) return;
 
-    if (
-      event.key === "Tab" &&
-      !event.shiftKey &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      canComplete
-    ) {
+    if (event.key === "Escape" && activePlayback !== null) {
       event.preventDefault();
-      changeDraft(draft.toLowerCase() === "/open" ? "/open " : completions[0]);
+      setPlayback(null);
       return;
     }
 
@@ -189,12 +285,28 @@ export function Terminal() {
           <span />
           <span />
         </Row>
-        <Text className="terminal-title">zbango — portfolio — terminal</Text>
+        <Text className="terminal-title">zbango / portfolio</Text>
         <Icon name="terminal" size="s" aria-hidden="true" />
       </header>
 
       <Column className="terminal-content" fillWidth>
         <div className="terminal-welcome">
+          <div className="terminal-mascot-light" aria-hidden="true">
+            <Background
+              position="absolute"
+              gradient={{
+                display: true,
+                x: "45%",
+                y: "50%",
+                width: "53%",
+                height: "68%",
+                colorStart: "#376551",
+                colorEnd: "transparent",
+                opacity: 50,
+              }}
+              mask={{ x: "46%", y: "48%", radius: "160px" }}
+            />
+          </div>
           <div className="terminal-character" data-state={state} data-mood={mood}>
             <Mascot
               size="var(--terminal-mascot-size)"
@@ -206,7 +318,8 @@ export function Terminal() {
               eyeSize={1.05}
               eyeSpacing={1.08}
               eyeColor="#1a3428"
-              mouth="none"
+              mouth={state === "speaking" ? "line" : "none"}
+              level={state === "speaking" ? 0.24 : 0}
               brows={false}
               cheeks={false}
               personality="calm"
@@ -219,73 +332,116 @@ export function Terminal() {
             />
           </div>
           <Column gap="8" className="terminal-greeting">
-            <Text className="terminal-product">PORTFOLIO.SYS</Text>
+            <Text className="terminal-product">
+              <TerminalLetter>PORTFOLIO.SYS</TerminalLetter>
+            </Text>
             <Heading as="h1" className="terminal-heading">
-              Hey, stranger.
+              <TerminalType
+                text="Hey, stranger."
+                active={activePlayback === "welcome"}
+                charDuration={58}
+                onFinish={() => finish("welcome")}
+              />
             </Heading>
             <Text as="p" className="terminal-intro">
-              I’m Steven Tabango’s interactive portfolio. Ask about his work or enter a command.
+              I’m Steven Tabango’s interactive portfolio. Explore my work from the prompt below.
             </Text>
             <Row gap="8" vertical="center" className="terminal-ready">
-              <StatusIndicator tone="brand" size="l" aria-hidden="true" />
+              <StatusIndicator tone="brand" size="m" aria-hidden="true" />
               <Text>{effectLabel[state]}</Text>
+              {activePlayback !== null && (
+                <Button
+                  size="s"
+                  variant="ghost"
+                  className="terminal-skip-animation"
+                  onClick={() => {
+                    setPlayback(null);
+                    if (window.matchMedia("(pointer: fine)").matches)
+                      input.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Skip animation
+                </Button>
+              )}
             </Row>
           </Column>
         </div>
 
-        <Column
-          as="section"
-          ref={scrollback}
-          className="terminal-output"
-          aria-label="Terminal output"
-          tabIndex={0}
-        >
-          {bootVisible && (
-            <div className="terminal-boot-message">
-              <ul className="terminal-boot">
-                <li>
-                  <span>[ OK ]</span> Portfolio initialized
-                </li>
-                <li>
-                  <span>[ OK ]</span> Mascot ready
-                </li>
-              </ul>
-              <Text as="p">
-                Type <InlineCode>/help</InlineCode> to discover available commands.
-              </Text>
-            </div>
-          )}
-          {entries.map((entry) => (
-            <Animation
-              key={entry.id}
-              active
-              fillWidth
-              fade={0.9}
-              slideUp="4px"
-              duration={160}
-              className="terminal-reveal"
-            >
-              <article className="terminal-entry">
-                <Text as="p" className="terminal-echo">
-                  <span aria-hidden="true">❯</span> {entry.query}
-                </Text>
-                <Heading
-                  as="h2"
-                  variant="heading-strong-l"
-                  ref={entry.id === latest?.id ? latestHeading : undefined}
-                  tabIndex={-1}
+        {entries.length > 0 && (
+          <Column
+            as="section"
+            ref={scrollback}
+            className="terminal-output"
+            aria-label="Terminal output"
+            tabIndex={0}
+            onScroll={updateScrollPosition}
+            onWheel={trackUserScroll}
+            onTouchMove={trackUserScroll}
+            onPointerDown={(event) => {
+              const pane = event.currentTarget;
+              if (event.button === 1 || event.clientX >= pane.getBoundingClientRect().right - 12) {
+                trackUserScroll();
+              }
+            }}
+            onKeyDown={(event) => {
+              if (
+                ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(
+                  event.key,
+                )
+              ) {
+                trackUserScroll();
+              }
+            }}
+          >
+            {entries.map((entry) => {
+              const title = responseTitle(entry.command);
+              const animateHeading =
+                entry.command?.intent === "projects" ||
+                Boolean(entry.command?.intent === "open" && entry.command.project) ||
+                entry.command?.intent === "skills";
+              return (
+                <Animation
+                  key={entry.id}
+                  active
+                  fillWidth
+                  ref={entry.id === latest?.id ? latestRow : undefined}
+                  fade={0.9}
+                  slideUp="4px"
+                  duration={160}
+                  className="terminal-reveal"
                 >
-                  {responseTitle(entry.command)}
-                </Heading>
-                <TerminalResponse command={entry.command} run={(value) => run(value, true)} />
-              </article>
-            </Animation>
-          ))}
-        </Column>
+                  <article className="terminal-entry">
+                    <Text as="p" className="terminal-echo">
+                      <span aria-hidden="true">❯</span> {entry.query}
+                    </Text>
+                    <Heading as="h2" variant="heading-strong-l">
+                      <TerminalLetter enabled={animateHeading}>{title}</TerminalLetter>
+                    </Heading>
+                    <Text as="p" className="terminal-ack">
+                      <TerminalType
+                        text={acknowledgement(entry.command)}
+                        active={activePlayback === entry.id}
+                        onFinish={() => finish(entry.id)}
+                      />
+                    </Text>
+                    <TerminalResponse command={entry.command} run={run} animateLabels />
+                  </article>
+                </Animation>
+              );
+            })}
+          </Column>
+        )}
         <output className="sr-only">{announcement}</output>
 
-        <Column className="terminal-controls" gap="20">
-          <form className="terminal-prompt" onSubmit={submit}>
+        <Column className="terminal-controls" gap={10}>
+          {showJump && (
+            <div className="terminal-jump">
+              <Button size="s" variant="secondary" onClick={jumpToLatest}>
+                Jump to latest
+              </Button>
+            </div>
+          )}
+          <form className="terminal-prompt" onSubmit={submit} data-focused={promptFocused}>
             <span className="terminal-chevron" aria-hidden="true">
               ❯
             </span>
@@ -294,20 +450,50 @@ export function Terminal() {
               id="terminal-command"
               className="terminal-input"
               label="Portfolio command"
+              {...({
+                role: "combobox",
+                "aria-autocomplete": "list",
+                "aria-expanded": palette.open,
+                "aria-controls": palette.open ? palette.listId : undefined,
+                "aria-activedescendant": palette.activeId,
+              } as const)}
               placeholder="Enter a command…"
               variant="ghost"
               size="xxs"
               value={draft}
               onValueChange={changeDraft}
               onKeyDown={onPromptKey}
-              onFocus={() => activity.current()}
+              onFocus={() => {
+                setPromptFocused(true);
+                activity.current();
+              }}
+              onBlur={() => {
+                setPromptFocused(false);
+                palette.close();
+              }}
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="go"
               maxLength={240}
             />
-            {canComplete && <Kbd className="terminal-completion-key">Tab</Kbd>}
+            <Button
+              type="button"
+              variant="ghost"
+              size="s"
+              className="terminal-palette-toggle"
+              aria-label="Commands"
+              aria-expanded={palette.open}
+              onPointerDown={(event: PointerEvent<HTMLElement>) => event.preventDefault()}
+              onClick={() => {
+                if (window.matchMedia("(pointer: fine)").matches)
+                  input.current?.focus({ preventScroll: true });
+                palette.toggle();
+              }}
+            >
+              <Kbd aria-hidden="true">/</Kbd>
+              <span className="terminal-palette-toggle-label">Commands</span>
+            </Button>
             <Button
               className="terminal-enter"
               type="submit"
@@ -318,11 +504,9 @@ export function Terminal() {
               <Icon name="enter" size="s" aria-hidden="true" />
             </Button>
           </form>
+          {palette.menu}
           <Row gap="8" wrap className="terminal-shortcuts" aria-label="Command shortcuts">
-            {(completions.length && !shortcuts.includes(draft)
-              ? completions.slice(0, 5)
-              : shortcuts
-            ).map((command) => (
+            {shortcuts.map((command) => (
               <Button
                 key={command}
                 type="button"
