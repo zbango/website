@@ -2,6 +2,7 @@
 
 import { Button, Column, Heading, Input, Row, Text } from "@once-ui-system/core";
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { PortfolioContent } from "@/components/portfolio/portfolio-content";
 import { commands, getSuggestions, resolveIntent, type Intent } from "@/lib/commands";
 
 type Interaction = { id: number; query: string; intent: Intent | null };
@@ -26,7 +27,7 @@ function Response({ intent, run }: { intent: Intent | null; run: (query: string)
     );
   }
 
-  return <p>{commands[intent].description}</p>;
+  return intent === "clear" ? null : <PortfolioContent section={intent} compact />;
 }
 
 export function CommandConsole() {
