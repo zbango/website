@@ -12,7 +12,13 @@ export function Technologies({ names }: { names: readonly string[] }) {
   );
 }
 
-export function ProjectDetails({ project }: { project: PublishedProject }) {
+export function ProjectDetails({
+  project,
+  headingLevel = "h2",
+}: {
+  project: PublishedProject;
+  headingLevel?: "h2" | "h3";
+}) {
   return (
     <Column className="project-details" gap="20">
       {project.status && (
@@ -32,7 +38,7 @@ export function ProjectDetails({ project }: { project: PublishedProject }) {
       ))}
       {project.problem && (
         <Column gap="8">
-          <Heading as="h2" variant="heading-strong-m">
+          <Heading as={headingLevel} variant="heading-strong-m">
             Problem
           </Heading>
           <Text as="p">{project.problem}</Text>
@@ -40,7 +46,7 @@ export function ProjectDetails({ project }: { project: PublishedProject }) {
       )}
       {project.technologies?.length ? (
         <Column gap="8">
-          <Heading as="h2" variant="heading-strong-m">
+          <Heading as={headingLevel} variant="heading-strong-m">
             Technologies
           </Heading>
           <Technologies names={project.technologies} />

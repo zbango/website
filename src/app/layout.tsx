@@ -7,8 +7,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { absoluteUrl, isDeployPreview, siteTitle, siteUrl } from "@/lib/site";
 import { profile } from "@/content/portfolio";
-import { Atmosphere } from "@/components/layout/atmosphere";
-import { SiteHeader } from "@/components/layout/site-header";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -47,11 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#main">
           Skip to main content
         </a>
-        <LayoutProvider>
-          <Atmosphere />
-          <SiteHeader />
-          {children}
-        </LayoutProvider>
+        <LayoutProvider>{children}</LayoutProvider>
       </body>
     </html>
   );

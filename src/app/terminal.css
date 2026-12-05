@@ -1,0 +1,436 @@
+.terminal-page {
+  --terminal-font: "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --terminal-canvas: #101211;
+  --terminal-surface: #090d0b;
+  --terminal-chrome: #131915;
+  --terminal-border: #35423a;
+  --terminal-ink: #e1ebe4;
+  --terminal-muted: #a4b4aa;
+  --terminal-soft: #8ba696;
+  --terminal-mint: #a7d9bb;
+  --terminal-mascot-size: clamp(148px, 13.3vw, 196px);
+  --terminal-gutter: clamp(20px, 2.25vw, 36px);
+
+  display: grid;
+  width: 100%;
+  min-height: 100dvh;
+  justify-items: center;
+  padding: 18px clamp(18px, 2.35vw, 38px);
+  background: var(--terminal-canvas);
+  color: var(--terminal-ink);
+  font-family: var(--terminal-font);
+  font-size: 15px;
+}
+
+.terminal-page :focus-visible {
+  outline-color: var(--terminal-mint);
+}
+
+.terminal-window {
+  width: min(100%, 1520px);
+  min-width: 0;
+  height: calc(100dvh - 36px);
+  min-height: 570px;
+  overflow: clip;
+  border: 1px solid var(--terminal-border);
+  border-radius: 19px;
+  background: var(--terminal-surface);
+}
+
+.terminal-titlebar {
+  display: grid;
+  min-height: clamp(62px, 9.8vh, 94px);
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 23px;
+  border-bottom: 1px solid var(--terminal-border);
+  background: var(--terminal-chrome);
+  color: var(--terminal-muted);
+}
+
+.terminal-title {
+  text-align: center;
+  font-size: clamp(0.77rem, 1.4vw, 1rem);
+}
+
+.terminal-lights span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #73837a;
+}
+
+.terminal-content {
+  min-height: 0;
+  flex: 1;
+  padding-inline: var(--terminal-gutter);
+}
+
+.terminal-welcome {
+  display: grid;
+  min-height: clamp(218px, 29.4vh, 318px);
+  grid-template-columns: var(--terminal-mascot-size) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 2.4vw, 37px);
+  padding: 24px clamp(8px, 1.5vw, 24px);
+  border-bottom: 1px solid var(--terminal-border);
+}
+
+.terminal-product,
+.terminal-ready,
+.terminal-chevron {
+  color: var(--terminal-mint);
+}
+
+.terminal-product {
+  font-size: 14px;
+  letter-spacing: 0.075em;
+}
+
+.terminal-greeting .terminal-heading {
+  margin: 2px 0 3px;
+  color: var(--terminal-ink);
+  font-size: clamp(1.55rem, 2.65vw, 2.4rem);
+  font-weight: 650;
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+
+.terminal-intro {
+  max-width: 96ch;
+  margin: 0;
+  color: var(--terminal-muted);
+  font-size: clamp(0.85rem, 1.48vw, 1.15rem);
+  line-height: 1.65;
+}
+
+.terminal-ready {
+  margin-top: 2px;
+  font-size: 14px;
+}
+
+.terminal-output {
+  position: relative;
+  display: block;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-color: var(--terminal-border) transparent;
+  scrollbar-width: thin;
+  padding: clamp(24px, 3.6vh, 43px) 10px 20px 0;
+  color: var(--terminal-muted);
+  font-size: clamp(0.85rem, 1.43vw, 1.06rem);
+  line-height: 1.65;
+}
+
+.terminal-output p {
+  margin: 0;
+}
+
+.terminal-boot-message > p {
+  margin-top: 11px;
+}
+
+.terminal-boot {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--terminal-soft);
+}
+
+.terminal-boot span {
+  color: var(--terminal-mint);
+}
+
+.terminal-controls {
+  flex: none;
+  padding-block: 10px clamp(19px, 2.7vh, 29px);
+}
+
+.terminal-prompt {
+  display: flex;
+  min-width: 0;
+  min-height: 50px;
+  align-items: center;
+  gap: 8px;
+}
+
+.terminal-chevron {
+  flex: none;
+  font-size: 1.45rem;
+}
+
+.terminal-prompt:focus-within .terminal-chevron {
+  color: var(--terminal-ink);
+}
+
+.terminal-input {
+  min-width: 0;
+  flex: 1;
+}
+
+.terminal-input input {
+  color: var(--terminal-ink);
+  font-family: var(--terminal-font);
+  font-size: clamp(1rem, 1.7vw, 1.35rem);
+}
+
+.terminal-input input::placeholder {
+  color: var(--terminal-muted);
+  opacity: 1;
+}
+
+.terminal-input input:focus-visible {
+  outline: 1px solid var(--terminal-border);
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+
+.terminal-prompt .terminal-enter,
+.terminal-shortcuts button {
+  border-color: var(--terminal-border);
+  border-radius: 999px;
+  color: var(--terminal-ink);
+}
+
+.terminal-prompt .terminal-enter {
+  min-width: 58px;
+}
+
+.terminal-shortcuts button {
+  min-height: 38px;
+  padding-inline: 15px;
+  font-size: clamp(0.8rem, 1.3vw, 1rem);
+  font-weight: 500;
+}
+
+.terminal-shortcuts button:hover,
+.terminal-prompt .terminal-enter:hover {
+  border-color: var(--terminal-soft);
+  background: var(--terminal-chrome);
+}
+
+.terminal-footer {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: clamp(13px, 1.3vw, 22px);
+  border-top: 1px solid var(--terminal-border);
+  background: var(--terminal-chrome);
+  color: var(--terminal-soft);
+  font-size: clamp(0.69rem, 1.3vw, 0.96rem);
+}
+
+.terminal-footer a {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  color: var(--terminal-muted);
+  text-decoration: none;
+}
+
+.terminal-footer a:hover {
+  color: var(--terminal-mint);
+  text-decoration: underline;
+}
+
+[data-has-output="true"] .terminal-welcome {
+  --terminal-mascot-size: clamp(90px, 8vw, 124px);
+
+  min-height: 0;
+  flex: none;
+  padding-block: 8px;
+}
+
+[data-has-output="true"] .terminal-heading {
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
+}
+
+[data-has-output="true"] .terminal-intro {
+  display: none;
+}
+
+[data-has-output="true"] .terminal-output {
+  padding-block: 12px 18px;
+}
+
+.terminal-output:focus-visible {
+  outline-offset: -2px;
+}
+
+.terminal-reveal:last-child {
+  min-height: calc(100% + 12px);
+}
+
+.terminal-reveal > .terminal-entry {
+  width: 100%;
+  min-width: 0;
+}
+
+.terminal-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 0 17px;
+  border-top: 1px solid var(--terminal-border);
+  overflow-wrap: anywhere;
+}
+
+.terminal-entry h2,
+.terminal-entry h3 {
+  color: var(--terminal-ink);
+}
+
+.terminal-entry h2:focus {
+  outline: none;
+}
+
+.terminal-echo {
+  color: var(--terminal-mint);
+}
+
+.terminal-help {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terminal-help li {
+  display: grid;
+  grid-template-columns: 11.25rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 9px 14px;
+}
+
+.terminal-projects {
+  display: grid;
+  width: min(100%, 66rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.terminal-projects .terminal-project-card {
+  align-items: flex-start;
+  padding: 14px;
+  border-color: var(--terminal-border);
+  background: var(--terminal-chrome);
+}
+
+.terminal-entry .section-copy,
+.terminal-entry .project-details p,
+.terminal-entry .contact-detail {
+  color: var(--terminal-muted);
+}
+
+.terminal-entry .section-copy {
+  font-size: inherit;
+}
+
+.terminal-entry .skill-group {
+  border-color: var(--terminal-border);
+}
+
+.terminal-entry .project-details img {
+  display: block;
+  width: min(100%, 420px);
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.terminal-completion-key {
+  color: var(--terminal-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-reveal {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .terminal-page {
+    --terminal-mascot-size: 112px;
+    --terminal-gutter: 15px;
+
+    padding: 10px;
+  }
+
+  .terminal-window {
+    height: calc(100dvh - 20px);
+    min-height: 510px;
+    border-radius: 14px;
+  }
+
+  .terminal-titlebar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .terminal-lights span {
+    width: 6px;
+    height: 6px;
+  }
+
+  .terminal-welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 15px 0 19px;
+  }
+}
+
+@media (max-width: 600px) {
+  [data-has-output="true"] .terminal-welcome {
+    --terminal-mascot-size: 68px;
+
+    grid-template-columns: var(--terminal-mascot-size) minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 6px;
+  }
+
+  .terminal-controls {
+    gap: 10px;
+  }
+
+  .terminal-shortcuts button {
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+
+  .terminal-help li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .terminal-help {
+    gap: 12px;
+  }
+
+  .terminal-projects {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-height: 670px) {
+  .terminal-welcome {
+    min-height: 158px;
+    padding-block: 10px;
+  }
+
+  .terminal-window {
+    min-height: 500px;
+  }
+}

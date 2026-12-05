@@ -4,7 +4,7 @@ import type { Intent } from "@/lib/commands";
 import { ProjectCollection } from "./project-collection";
 import { Technologies } from "./project-details";
 
-export type PortfolioSection = Exclude<Intent, "help" | "clear">;
+export type PortfolioSection = Exclude<Intent, "help" | "clear" | "open">;
 
 export const sections: ReadonlyArray<{ id: PortfolioSection; title: string }> = [
   { id: "about", title: "About" },
@@ -19,9 +19,13 @@ export function sectionPath(section: PortfolioSection) {
   return `/portfolio/${section}/`;
 }
 
-export function PortfolioContent({ section }: { section: PortfolioSection }) {
-  const subheading = "h2";
-
+export function PortfolioContent({
+  section,
+  headingLevel = "h2",
+}: {
+  section: PortfolioSection;
+  headingLevel?: "h2" | "h3";
+}) {
   switch (section) {
     case "projects":
       return <ProjectCollection />;
@@ -41,7 +45,7 @@ export function PortfolioContent({ section }: { section: PortfolioSection }) {
         <ol className="timeline">
           {experience.map((entry) => (
             <li key={`${entry.organization}-${entry.role}-${entry.start ?? ""}`}>
-              <Heading as={subheading} variant="heading-strong-m">
+              <Heading as={headingLevel} variant="heading-strong-m">
                 {entry.role} · {entry.organization}
               </Heading>
               {(entry.start || entry.end) && (
@@ -60,7 +64,7 @@ export function PortfolioContent({ section }: { section: PortfolioSection }) {
         </ol>
       ) : (
         <Column className="section-copy" gap="12">
-          <Heading as={subheading} variant="heading-strong-m">
+          <Heading as={headingLevel} variant="heading-strong-m">
             {profile.headline}
           </Heading>
           {profile.about.map((paragraph) => (
@@ -75,7 +79,7 @@ export function PortfolioContent({ section }: { section: PortfolioSection }) {
         <div className="skills-grid">
           {skills.map((group) => (
             <Column key={group.title} className="skill-group" gap="12">
-              <Heading as={subheading} variant="heading-strong-m">
+              <Heading as={headingLevel} variant="heading-strong-m">
                 {group.title}
               </Heading>
               <Technologies names={group.items} />
@@ -88,7 +92,7 @@ export function PortfolioContent({ section }: { section: PortfolioSection }) {
         <Column gap="16" className="section-copy">
           {now.map((item) => (
             <Column key={item.title} gap="8">
-              <Heading as={subheading} variant="heading-strong-m">
+              <Heading as={headingLevel} variant="heading-strong-m">
                 {item.title}
               </Heading>
               <Text as="p">{item.description}</Text>

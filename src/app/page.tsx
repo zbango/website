@@ -1,45 +1,29 @@
-import { Column, Heading, Icon, Row, Text } from "@once-ui-system/core";
-import Image from "next/image";
-import { CommandConsole } from "@/components/interaction/command-console";
-import { profile } from "@/content/portfolio";
+import { StyleScope } from "@once-ui-system/core";
+import { Terminal } from "@/components/interaction/terminal";
+import "./terminal.css";
 
 export default function Home() {
-  const [firstName, ...lastName] = profile.name.split(" ");
-
   return (
-    <main id="main" tabIndex={-1} className="shell workspace">
-      <CommandConsole
-        intro={
-          <div className="intro">
-            <div className="intro-art" aria-hidden="true">
-              <Image
-                src="/portfolio-aperture.webp"
-                alt=""
-                width={900}
-                height={900}
-                sizes="(max-width: 680px) 390px, 570px"
-                preload
-              />
-            </div>
-            <Column className="intro-copy" gap="20">
-              <Text className="eyebrow">Personal portfolio</Text>
-              <Heading as="h1" className="intro-title">
-                {firstName} <em>{lastName.join(" ")}</em>
-              </Heading>
-              <Text as="p" className="intro-role">
-                {profile.headline}
-              </Text>
-              <Text as="p" className="intro-description">
-                I build full-stack applications and serverless systems.
-              </Text>
-              <Row gap="8" vertical="center" className="intro-location">
-                <Icon name="mapPin" size="xs" aria-hidden="true" />
-                <Text>{profile.location}</Text>
-              </Row>
-            </Column>
-          </div>
-        }
-      />
+    <main id="main" tabIndex={-1}>
+      <StyleScope
+        className="terminal-page"
+        config={{
+          theme: "dark",
+          brandSeed: "#a1d6b8",
+          accent: "emerald",
+          neutral: "mint",
+          border: "rounded",
+          surface: "filled",
+        }}
+        fonts={{
+          heading: "var(--terminal-font)",
+          body: "var(--terminal-font)",
+          label: "var(--terminal-font)",
+          code: "var(--terminal-font)",
+        }}
+      >
+        <Terminal />
+      </StyleScope>
     </main>
   );
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { commands, getSuggestions, resolveIntent } from "../src/lib/commands";
+import {
+  commands,
+  getCompletions,
+  getSuggestions,
+  resolveIntent,
+  resolveTerminalCommand,
+} from "../src/lib/commands";
 
 describe("resolveIntent", () => {
   it.each(Object.entries(commands))(
@@ -36,6 +42,51 @@ describe("resolveIntent", () => {
     "delete my projects",
   ])("rejects unsupported input %j", (input) => {
     expect(resolveIntent(input)).toBeNull();
+  });
+});
+
+describe("resolveTerminalCommand", () => {
+  it("returns the existing section intent for natural-language aliases", () => {
+    expect(resolveTerminalCommand("Show me your projects.")).toEqual({ intent: "projects" });
+    expect(resolveTerminalCommand("What are you currently building?")).toEqual({ intent: "now" });
+  });
+
+  it.each([
+    ["/open yahuar-kart", "yahuar-kart"],
+    ['  /OPEN   "Yahuar Kart"  ', "yahuar-kart"],
+    ["Open Zeus Gym", "zeus-gym"],
+  ])("finds the published project for %j", (input, slug) => {
+    expect(resolveTerminalCommand(input)).toMatchObject({ intent: "open", project: { slug } });
+  });
+
+  it("distinguishes missing arguments from unknown and unpublished projects", () => {
+    expect(resolveTerminalCommand("/open")).toEqual({ intent: "open", argument: "" });
+    expect(resolveTerminalCommand("Open a project")).toEqual({ intent: "open", argument: "" });
+    expect(resolveTerminalCommand("/opener yahuar-kart")).toBeNull();
+    expect(resolveTerminalCommand("/open Mentoria")).toEqual({
+      intent: "open",
+      argument: "Mentoria",
+    });
+    expect(resolveTerminalCommand("/open yahuar-kart && echo ok")).toEqual({
+      intent: "open",
+      argument: "yahuar-kart && echo ok",
+    });
+  });
+});
+
+describe("getCompletions", () => {
+  it("completes slash command prefixes case-insensitively", () => {
+    expect(getCompletions(" /PRO")).toEqual(["/projects"]);
+    expect(getCompletions("/open")).toEqual(["/open"]);
+    expect(getCompletions("/unrecognized")).toEqual([]);
+    expect(getCompletions("show me")).toEqual([]);
+  });
+
+  it("completes published projects by name or slug", () => {
+    expect(getCompletions("/open ")).toEqual(["/open zeus-gym", "/open yahuar-kart"]);
+    expect(getCompletions("/OPEN Yahuar K")).toEqual(["/open yahuar-kart"]);
+    expect(getCompletions("/open ZEUS-G")).toEqual(["/open zeus-gym"]);
+    expect(getCompletions("/open Ment")).toEqual([]);
   });
 });
 

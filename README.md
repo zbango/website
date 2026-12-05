@@ -1,6 +1,6 @@
 # Steven Tabango’s interactive portfolio
 
-A static Next.js and Once UI site with conventional portfolio sections and a command interface. Portfolio content is rendered into HTML, and command history stays in memory for the current visit.
+A static Next.js and Once UI portfolio with a terminal homepage and native mascot. Explore with slash commands or follow **Browse portfolio** to indexable portfolio and project pages. Command history stays in memory for the current visit.
 
 ## Run locally
 
@@ -32,11 +32,11 @@ npm run build
 npm run test:e2e
 ```
 
-Playwright covers Chromium desktop and mobile emulation. Set `CHROMIUM_PATH` to use an installed Chrome executable. The browser suite also verifies static navigation with JavaScript disabled and runs axe checks on the homepage and project dialog.
+Playwright covers Chromium desktop and mobile emulation. Set `CHROMIUM_PATH` to use an installed Chrome executable. The browser suite also verifies static navigation with JavaScript disabled and runs axe checks on the initial terminal and inline project details.
 
 ## Maintain the content
 
-Edit [portfolio.ts](src/content/portfolio.ts) for profile information, projects, experience, skills, current work, and contact. Project slugs are public URLs. Add any approved screenshots under `public/` and supply their dimensions and useful alt text in the project record. Edit [commands](src/lib/commands/index.ts) to add aliases or adjust follow-up prompts.
+Edit [portfolio.ts](src/content/portfolio.ts) for profile information, projects, experience, skills, current work, and contact. Project slugs are public URLs. Add any approved screenshots under `public/` and supply their dimensions and useful alt text in the project record. Edit [commands](src/lib/commands/index.ts) to update command aliases and completion behavior.
 
 The initial profile and project descriptions draw on first-party public material. [GitHub profile](https://github.com/zbango) · [Profile README](https://github.com/zbango/zbango/blob/main/README.md) · [Zeus Gym](https://github.com/zbango/gym-saas) · [Yahuar Kart](https://github.com/zbango/yahuar-kart)
 
@@ -44,7 +44,7 @@ Content still needed:
 
 - Publishable employment history and achievements.
 - Mentoria and Code Factory case studies and verified public links.
-- Approved project screenshots and any public Zeus Gym demo.
+- Approved Zeus Gym screenshots and any public demo.
 - A dated update on current work, research, and learning.
 
 ## Deploy on Netlify
@@ -66,4 +66,4 @@ To enable continuous deployment or configure a custom domain:
 
 The portfolio uses the MIT-licensed Once UI Core package with an original layout. [Once UI licensing](https://once-ui.com/license-agreement)
 
-See the [implementation report](docs/implementation-report.md) for milestone results and screenshots.
+See the [V3 review](docs/v3/review.md) for the terminal screenshots and verification. The [implementation report](docs/implementation-report.md) records the original milestones.

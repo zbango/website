@@ -1,3 +1,5 @@
+import { publishedProjects, type PublishedProject } from "../../content/portfolio";
+
 type Command = {
   readonly label: string;
   readonly shortcut: `/${string}`;
@@ -43,6 +45,13 @@ export const commands = {
       "view projects",
       "what have you built",
     ],
+  },
+  open: {
+    label: "Project details",
+    shortcut: "/open",
+    prompt: "Open a project",
+    description: "Open a published project by name or slug.",
+    aliases: ["open", "open project", "show project details"],
   },
   experience: {
     label: "Experience",
@@ -107,13 +116,23 @@ export const commands = {
   clear: {
     label: "Clear",
     shortcut: "/clear",
-    prompt: "Clear history",
-    description: "Reset the history for this visit.",
-    aliases: ["clear", "reset", "reset history", "clear the history", "start over"],
+    prompt: "Clear terminal output",
+    description: "Clear the terminal output.",
+    aliases: [
+      "clear",
+      "reset",
+      "reset history",
+      "clear history",
+      "clear the history",
+      "start over",
+    ],
   },
 } as const satisfies Record<string, Command>;
 
 export type Intent = keyof typeof commands;
+export type TerminalCommand =
+  | { intent: Exclude<Intent, "open"> }
+  | { intent: "open"; project?: PublishedProject; argument: string };
 
 const initialSuggestions: readonly Intent[] = ["projects", "about", "skills", "contact"];
 const fallbackSuggestions: readonly Intent[] = ["help", "projects", "about"];
@@ -121,6 +140,7 @@ const contextualSuggestions: Record<Intent, readonly Intent[]> = {
   help: ["about", "projects", "contact"],
   about: ["experience", "projects", "now"],
   projects: ["skills", "now", "contact"],
+  open: ["projects", "skills", "contact"],
   experience: ["skills", "projects", "contact"],
   skills: ["projects", "experience", "now"],
   now: ["projects", "skills", "contact"],
@@ -150,12 +170,53 @@ for (const [intent, command] of Object.entries(commands) as [Intent, Command][])
 export function resolveIntent(input: string): Intent | null {
   const trimmed = input.normalize("NFKC").trim();
 
+  if (openArgument(trimmed) !== undefined) return "open";
+
   if (trimmed.startsWith("/")) {
     const shortcut = trimmed.toLowerCase().replace(/[.?!]+$/u, "");
     return shortcuts.get(shortcut) ?? null;
   }
 
   return aliases.get(normalize(trimmed)) ?? null;
+}
+
+function openArgument(input: string): string | undefined {
+  const argument = input.match(/^\/?open\s+(.+)$/iu)?.[1];
+  if (argument && !input.startsWith("/") && aliases.get(normalize(input)) === "open") return "";
+  return argument;
+}
+
+export function resolveTerminalCommand(input: string): TerminalCommand | null {
+  const trimmed = input.normalize("NFKC").trim();
+  const intent = resolveIntent(trimmed);
+  if (!intent) return null;
+  if (intent !== "open") return { intent };
+
+  const argument = openArgument(trimmed) ?? "";
+  const requested = normalize(argument);
+  const project = publishedProjects.find(
+    ({ slug, name }) => requested === normalize(slug) || requested === normalize(name),
+  );
+
+  return { intent, argument, project };
+}
+
+export function getCompletions(input: string): string[] {
+  const prefix = input.normalize("NFKC").trimStart().toLowerCase();
+  if (!prefix.startsWith("/")) return [];
+
+  const projectPrefix = prefix.match(/^\/open\s+([\s\S]*)$/u)?.[1];
+  if (projectPrefix !== undefined) {
+    const search = normalize(projectPrefix);
+    return publishedProjects
+      .filter(
+        ({ slug, name }) =>
+          normalize(slug).startsWith(search) || normalize(name).startsWith(search),
+      )
+      .map(({ slug }) => `/open ${slug}`);
+  }
+
+  return [...shortcuts.keys()].filter((shortcut) => shortcut.startsWith(prefix));
 }
 
 export function getSuggestions(intent?: Intent | null): readonly Intent[] {
