@@ -25,4 +25,4 @@
 
 The experience section awaits publishable employment details. Mentoria and Code Factory await verified case studies. Approved project media and a dated current-work update can be added in the [content file](../src/content/portfolio.ts). Visual review used the written PRD because the reference image mentioned there was not attached.
 
-The site is ready for Netlify configuration. Live hosting and a custom domain are pending. Browser verification used Chromium with desktop, tablet, and mobile viewports.
+The [portfolio is live on Netlify](https://steven-tabango.netlify.app/). Live smoke tests verified HTTPS, the homepage and four project pages, canonical URLs, sitemap, robots, and command-driven project navigation. The current production version was deployed through the Netlify CLI. Git-triggered deployment and a custom domain are optional follow-ups. Browser verification used Chromium with desktop, tablet, and mobile viewports.

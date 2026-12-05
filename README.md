@@ -49,7 +49,18 @@ Content still needed:
 
 ## Deploy on Netlify
 
-1. When ready to publish, import [zbango/website](https://github.com/zbango/website) from GitHub in Netlify and select `main`. The included [netlify.toml](netlify.toml) sets Node.js 24, runs `npm run build`, and publishes `out/`. [Netlify Git deployment guide](https://docs.netlify.com/start/quickstarts/deploy-from-repository/)
+The [production portfolio](https://steven-tabango.netlify.app/) is hosted on the [steven-tabango Netlify project](https://app.netlify.com/projects/steven-tabango). The first production deploy used the static export from commit `a648c48`.
+
+To publish a new version from a signed-in Netlify CLI:
+
+```sh
+SITE_URL=https://steven-tabango.netlify.app npm run build
+netlify deploy --site steven-tabango --prod --dir out --no-build
+```
+
+To enable continuous deployment or configure a custom domain:
+
+1. Link [zbango/website](https://github.com/zbango/website) to the existing Netlify project and select `main` as the production branch. The included [netlify.toml](netlify.toml) sets Node.js 24, runs `npm run build`, and publishes `out/`. [Netlify Git deployment guide](https://docs.netlify.com/start/quickstarts/deploy-from-repository/)
 2. Verify the homepage, a direct project URL, `/robots.txt`, and `/sitemap.xml` on the production URL. Build metadata uses Netlify’s site URL by default. To specify a canonical origin explicitly, set `SITE_URL` to the production HTTPS origin in the build environment. Use the same variable locally to verify absolute URLs. [Netlify build environment variables](https://docs.netlify.com/build/configure-builds/environment-variables/)
 3. Once a domain is available, add it under **Domain management → Production domains**. Apply the DNS records Netlify shows, set the primary domain, and verify the managed HTTPS certificate. Update `SITE_URL` if it is set, then trigger a fresh build. [Custom DNS](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/) · [HTTPS](https://docs.netlify.com/manage/domains/secure-domains-with-https/https-ssl/)
 
