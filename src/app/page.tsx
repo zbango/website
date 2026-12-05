@@ -1,3 +1,4 @@
+import { CommandConsole } from "@/components/interaction/command-console";
 import { Column, Heading, Text } from "@once-ui-system/core";
 
 export default function Home() {
@@ -12,6 +13,7 @@ export default function Home() {
           Explore my projects, technical interests, and ways to get in touch.
         </Text>
       </Column>
+      <CommandConsole />
     </main>
   );
 }
