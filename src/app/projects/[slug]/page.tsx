@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProjectDetails } from "@/components/portfolio/project-details";
 import { absoluteUrl, siteTitle, siteUrl } from "@/lib/site";
-import { projects } from "@/content/portfolio";
+import { publishedProjects } from "@/content/portfolio";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return projects.map(({ slug }) => ({ slug }));
+  return publishedProjects.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -17,12 +17,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const project = projects.find((candidate) => candidate.slug === slug);
+  const project = publishedProjects.find((candidate) => candidate.slug === slug);
   if (!project) notFound();
 
   const title = `${project.name} · ${siteTitle}`;
-  const description =
-    project.summary ?? `Details for ${project.name} from Steven Tabango’s portfolio.`;
+  const description = project.summary;
   const path = `/projects/${slug}/`;
 
   return {
@@ -45,14 +44,14 @@ export async function generateMetadata({
 
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const project = projects.find((candidate) => candidate.slug === slug);
+  const project = publishedProjects.find((candidate) => candidate.slug === slug);
   if (!project) notFound();
 
   return (
-    <main id="main" tabIndex={-1} className="shell project-page">
-      <Column gap="24">
+    <main id="main" tabIndex={-1} className="shell reader">
+      <Column className="reader-inner" gap="24">
         <div>
-          <Button href="/#projects" variant="tertiary">
+          <Button href="/portfolio/projects/" variant="tertiary">
             ← All projects
           </Button>
         </div>

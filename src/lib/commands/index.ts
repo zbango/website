@@ -115,14 +115,7 @@ export const commands = {
 
 export type Intent = keyof typeof commands;
 
-const initialSuggestions: readonly Intent[] = [
-  "about",
-  "projects",
-  "skills",
-  "experience",
-  "now",
-  "contact",
-];
+const initialSuggestions: readonly Intent[] = ["projects", "about", "skills", "contact"];
 const fallbackSuggestions: readonly Intent[] = ["help", "projects", "about"];
 const contextualSuggestions: Record<Intent, readonly Intent[]> = {
   help: ["about", "projects", "contact"],

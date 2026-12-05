@@ -77,10 +77,24 @@ export const projects: readonly Project[] = [
     problem: "Make a playable 3D racing prototype that requires no external models or textures.",
     technologies: ["Three.js", "TypeScript", "Vite"],
     status: "Prototype",
+    media: [
+      {
+        src: "/projects/yahuar-kart.webp",
+        alt: "A red kart at the starting line of a tree-lined track in Yahuar Kart.",
+        width: 820,
+        height: 470,
+      },
+    ],
     repository: "https://github.com/zbango/yahuar-kart",
     demo: "https://zbango.github.io/yahuar-kart/",
   },
 ];
+
+export type PublishedProject = Project & { summary: string; description: string };
+
+export const publishedProjects = projects.filter((project): project is PublishedProject =>
+  Boolean(project.summary && project.description),
+);
 
 export const experience: readonly ExperienceEntry[] = [];
 
@@ -113,6 +127,6 @@ export const contact: readonly ContactLink[] = [
 export const contentGaps = [
   "Employment roles, organizations, dates, responsibilities, and achievements cleared for public use.",
   "Mentoria and Code Factory case studies, including their scope, status, technologies, and any public links.",
-  "Approved project screenshots or media, and a public Zeus Gym demo if available.",
+  "Project media for Zeus Gym and a public demo if available.",
   "A dated update on current work, research, and learning.",
 ];

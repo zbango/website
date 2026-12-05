@@ -7,26 +7,24 @@ import { Technologies } from "./project-details";
 export type PortfolioSection = Exclude<Intent, "help" | "clear">;
 
 export const sections: ReadonlyArray<{ id: PortfolioSection; title: string }> = [
-  { id: "projects", title: "Projects" },
   { id: "about", title: "About" },
-  { id: "experience", title: "Experience" },
+  { id: "projects", title: "Projects" },
+  ...(experience.length ? [{ id: "experience", title: "Experience" } as const] : []),
   { id: "skills", title: "Skills" },
   { id: "now", title: "Now" },
   { id: "contact", title: "Contact" },
 ];
 
-export function PortfolioContent({
-  section,
-  compact = false,
-}: {
-  section: PortfolioSection;
-  compact?: boolean;
-}) {
-  const subheading = compact ? "h4" : "h3";
+export function sectionPath(section: PortfolioSection) {
+  return `/portfolio/${section}/`;
+}
+
+export function PortfolioContent({ section }: { section: PortfolioSection }) {
+  const subheading = "h2";
 
   switch (section) {
     case "projects":
-      return <ProjectCollection compact={compact} />;
+      return <ProjectCollection />;
     case "about":
       return (
         <Column className="section-copy" gap="12">
@@ -61,9 +59,16 @@ export function PortfolioContent({
           ))}
         </ol>
       ) : (
-        <Text as="p" className="section-copy">
-          A detailed work history is pending.
-        </Text>
+        <Column className="section-copy" gap="12">
+          <Heading as={subheading} variant="heading-strong-m">
+            {profile.headline}
+          </Heading>
+          {profile.about.map((paragraph) => (
+            <Text as="p" key={paragraph}>
+              {paragraph}
+            </Text>
+          ))}
+        </Column>
       );
     case "skills":
       return (

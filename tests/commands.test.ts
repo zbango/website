@@ -41,14 +41,7 @@ describe("resolveIntent", () => {
 
 describe("getSuggestions", () => {
   it("offers portfolio sections at the start and resets to them after clearing", () => {
-    expect(getSuggestions()).toEqual([
-      "about",
-      "projects",
-      "skills",
-      "experience",
-      "now",
-      "contact",
-    ]);
+    expect(getSuggestions()).toEqual(["projects", "about", "skills", "contact"]);
     expect(getSuggestions("clear")).toEqual(getSuggestions());
   });
 

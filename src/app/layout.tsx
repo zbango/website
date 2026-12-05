@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { absoluteUrl, isDeployPreview, siteTitle, siteUrl } from "@/lib/site";
 import { profile } from "@/content/portfolio";
+import { Atmosphere } from "@/components/layout/atmosphere";
 import { SiteHeader } from "@/components/layout/site-header";
 
 export const metadata: Metadata = {
@@ -35,9 +36,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-theme="dark"
-      data-neutral="slate"
-      data-brand="red"
-      data-accent="red"
+      data-neutral="dusk"
+      data-brand="violet"
+      data-accent="indigo"
       data-border="rounded"
       data-surface="translucent"
       data-transition="all"
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to main content
         </a>
         <LayoutProvider>
+          <Atmosphere />
           <SiteHeader />
           {children}
         </LayoutProvider>

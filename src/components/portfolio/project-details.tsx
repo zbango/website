@@ -1,6 +1,6 @@
 import { Button, Column, Heading, Row, Tag, Text } from "@once-ui-system/core";
 import Image from "next/image";
-import type { Project } from "@/content/portfolio";
+import type { PublishedProject } from "@/content/portfolio";
 
 export function Technologies({ names }: { names: readonly string[] }) {
   return (
@@ -12,7 +12,7 @@ export function Technologies({ names }: { names: readonly string[] }) {
   );
 }
 
-export function ProjectDetails({ project }: { project: Project }) {
+export function ProjectDetails({ project }: { project: PublishedProject }) {
   return (
     <Column className="project-details" gap="20">
       {project.status && (
@@ -20,7 +20,16 @@ export function ProjectDetails({ project }: { project: Project }) {
           <Tag tone="brand" size="s" label={project.status} />
         </div>
       )}
-      <Text as="p">{project.description ?? project.summary ?? "A case study is pending."}</Text>
+      <Text as="p">{project.description}</Text>
+      {project.media?.map((item) => (
+        <Image
+          key={item.src}
+          src={item.src}
+          alt={item.alt}
+          width={item.width}
+          height={item.height}
+        />
+      ))}
       {project.problem && (
         <Column gap="8">
           <Heading as="h2" variant="heading-strong-m">
@@ -37,15 +46,6 @@ export function ProjectDetails({ project }: { project: Project }) {
           <Technologies names={project.technologies} />
         </Column>
       ) : null}
-      {project.media?.map((item) => (
-        <Image
-          key={item.src}
-          src={item.src}
-          alt={item.alt}
-          width={item.width}
-          height={item.height}
-        />
-      ))}
       {(project.repository || project.demo) && (
         <Row gap="8" wrap>
           {project.repository && (

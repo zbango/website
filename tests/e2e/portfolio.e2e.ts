@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const projectPath = "/projects/yahuar-kart/";
+const projectIndex = "/portfolio/projects/";
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 function commandInput(page: Page) {
@@ -52,13 +53,14 @@ test("offers usable suggestions for recognized and unsupported input", async ({ 
   await send.click();
   await expect(response.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await expect(response.getByRole("heading", { name: "Yahuar Kart" })).toBeVisible();
+  await expect(response.getByText(/Mentoria|Code Factory|case study pending/i)).toHaveCount(0);
   await page.getByRole("button", { name: "What technologies do you work with?" }).click();
   await expect(response.getByRole("heading", { name: "Skills", exact: true })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toHaveCount(0);
 
   await submit(page, "<script>unknown command</script>");
   await expect(response.getByRole("heading", { name: "Prompt not recognized" })).toBeVisible();
-  await expect(response).toContainText("<script>unknown command</script>");
-  await expect(response).toContainText("use /help");
+  await expect(response.locator("script")).toHaveCount(0);
   await page.getByRole("button", { name: "What can I ask?" }).click();
   const available = response.getByRole("list");
   await expect(available.getByRole("listitem")).toHaveCount(8);
@@ -71,6 +73,9 @@ test("recalls history by keyboard or selection and clears it", async ({ page }) 
   const input = commandInput(page);
   await submit(page, "/about");
   await submit(page, "projects");
+  await page.getByRole("button", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { name: "Steven Tabango", exact: true })).toBeVisible();
+  await expect(page.getByText("Interaction history (2)")).toBeVisible();
   await input.fill("my draft");
 
   await input.press("ArrowUp");
@@ -107,6 +112,7 @@ test("opens project details in context and links to the standalone page", async 
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
   await expect(dialog).toContainText("Three.js");
+  await expect(dialog.getByRole("img", { name: /a red kart/i })).toBeVisible();
   await expect(page).toHaveURL("/");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -124,20 +130,25 @@ test.describe("static portfolio", () => {
   test("exposes each section and project details without JavaScript", async ({ page }) => {
     await page.goto("/");
     const navigation = page.getByRole("navigation", { name: "Portfolio sections" });
-    for (const section of ["About", "Experience", "Skills", "Now", "Contact", "Projects"]) {
+    await expect(navigation.getByRole("link", { name: "Experience", exact: true })).toHaveCount(0);
+    for (const section of ["About", "Skills", "Now", "Contact", "Projects"]) {
       await navigation.getByRole("link", { name: section, exact: true }).click();
-      await expect(page).toHaveURL(`/#${section.toLowerCase()}`);
+      await expect(page).toHaveURL(`/portfolio/${section.toLowerCase()}/`);
       await expect(
-        page.getByRole("heading", { name: section, exact: true, level: 2 }),
+        page.getByRole("heading", { name: section, exact: true, level: 1 }),
       ).toBeVisible();
     }
 
-    await page.locator("#projects").getByRole("link", { name: "View Yahuar Kart" }).click();
+    await page.getByRole("link", { name: "View Yahuar Kart" }).click();
     await expect(page).toHaveURL(projectPath);
     await expect(page.getByRole("heading", { level: 1, name: "Yahuar Kart" })).toBeVisible();
     await expect(page.getByRole("main")).toContainText("Three.js");
     await page.getByRole("link", { name: /All projects/ }).click();
-    await expect(page).toHaveURL("/#projects");
+    await expect(page).toHaveURL(projectIndex);
+    for (const slug of ["mentoria", "code-factory"]) {
+      const response = await page.request.get(`/projects/${slug}/`);
+      expect(response.status()).toBe(404);
+    }
   });
 });
 
@@ -154,7 +165,8 @@ test("passes automated WCAG checks on the home page and project dialog", async (
   };
 
   await test.step("home page", check);
-  await page.locator("#projects").getByRole("link", { name: "View Yahuar Kart" }).click();
+  await submit(page, "/projects");
+  await page.locator(".command-response").getByRole("link", { name: "View Yahuar Kart" }).click();
   const dialog = page.getByRole("dialog", { name: "Yahuar Kart" });
   await expect
     .poll(() =>
