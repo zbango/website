@@ -53,20 +53,15 @@
 }
 
 .project-art {
-  display: grid;
+  position: relative;
   min-height: 146px;
-  place-items: center;
+  overflow: hidden;
   border-bottom: 1px solid var(--line);
   border-radius: 13px 13px 0 0;
   background:
     radial-gradient(ellipse at 50% 100%, var(--art-glow, #432a25), transparent 75%),
     repeating-linear-gradient(-45deg, #ffffff08 0 1px, transparent 1px 12px), #191819;
   color: var(--art-ink, #f0ac9e);
-}
-
-.project-art span {
-  font: 650 clamp(1.2rem, 3vw, 2.25rem) / 1.2 var(--font-sans);
-  letter-spacing: -0.06em;
 }
 
 .project-art[data-project="yahuar-kart"] {
@@ -208,4 +203,42 @@
   .skills-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.project-art::before,
+.project-art::after {
+  position: absolute;
+  left: calc(50% - 47px);
+  top: calc(50% - 32px);
+  width: 94px;
+  height: 64px;
+  transform: skewX(-18deg);
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  opacity: 0.54;
+  content: "";
+}
+
+.project-art::after {
+  transform: translate(16px, -12px) skewX(-18deg);
+  opacity: 0.25;
+}
+
+.project-art[data-project="yahuar-kart"]::before,
+.project-art[data-project="yahuar-kart"]::after {
+  border-radius: 50%;
+  transform: rotate(-19deg) scaleX(1.35);
+}
+
+.project-art[data-project="yahuar-kart"]::after {
+  transform: rotate(-19deg) scale(0.96, 0.7);
+}
+
+.project-art[data-project="code-factory"]::before,
+.project-art[data-project="code-factory"]::after {
+  transform: skewY(12deg);
+}
+
+.project-art[data-project="code-factory"]::after {
+  transform: translate(16px, -12px) skewY(12deg);
 }

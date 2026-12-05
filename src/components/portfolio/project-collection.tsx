@@ -19,11 +19,9 @@ export function ProjectCollection({ compact = false }: { compact?: boolean }) {
     <>
       <div className={compact ? "project-grid compact" : "project-grid"}>
         {projects.map((project) => (
-          <Card direction="column" gap="12" key={project.slug} className="project-card">
+          <Card direction="column" fillWidth gap="12" key={project.slug} className="project-card">
             {!compact && (
-              <div className="project-art" data-project={project.slug} aria-hidden="true">
-                <span>{project.name}</span>
-              </div>
+              <div className="project-art" data-project={project.slug} aria-hidden="true"></div>
             )}
             <div className="project-card-body">
               <Heading as={compact ? "h4" : "h3"} variant="heading-strong-l">
@@ -35,17 +33,16 @@ export function ProjectCollection({ compact = false }: { compact?: boolean }) {
                 className="project-link"
                 href={`/projects/${project.slug}/`}
                 variant="tertiary"
-                aria-label={`View ${project.name}`}
                 onClick={(event) => open(event, project)}
               >
-                View project <span aria-hidden="true">↗</span>
+                View {project.name} <span aria-hidden="true">↗</span>
               </Button>
             </div>
           </Card>
         ))}
       </div>
       {active && (
-        <Dialog open onClose={() => setActive(null)} title={active.name} className="project-dialog">
+        <Dialog open onClose={() => setActive(null)} title={active.name}>
           <ProjectDetails project={active} />
           <Button href={`/projects/${active.slug}/`} variant="tertiary">
             Open full project page <span aria-hidden="true">↗</span>

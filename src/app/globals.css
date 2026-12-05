@@ -84,6 +84,7 @@ a {
 
 .hero {
   position: relative;
+  isolation: isolate;
   padding-block: 92px 48px;
 }
 
@@ -99,7 +100,7 @@ a {
   font-family: var(--font-sans);
   font-size: clamp(3.4rem, 8vw, 7.25rem);
   font-weight: 700;
-  letter-spacing: -0.085em;
+  letter-spacing: -0.068em;
   line-height: 0.98;
 }
 
@@ -125,7 +126,7 @@ a {
   }
 
   .hero {
-    padding-block: 52px 32px;
+    padding-block: 42px 32px;
   }
 }
 
@@ -187,7 +188,7 @@ a {
   min-height: 40px;
   background: var(--accent);
   color: #241211;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .command-form .command-submit:disabled {
@@ -273,5 +274,105 @@ a {
 
   .command-body .prompt-button {
     min-height: 44px;
+  }
+}
+
+.hero-orbits {
+  position: absolute;
+  z-index: -1;
+  top: 12%;
+  right: -2%;
+  width: 38%;
+  height: 78%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 72% 49%, #56312770, transparent 60%),
+    radial-gradient(circle at 1px 1px, #d49b872e 1px, transparent 1.5px) 0 0 / 13px 13px;
+  mask-image: radial-gradient(ellipse at 70% 52%, black, transparent 71%);
+  pointer-events: none;
+}
+
+.hero-orbits::before,
+.hero-orbits::after,
+.hero-orbits span {
+  position: absolute;
+  top: 50%;
+  right: 2%;
+  width: 54%;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  border: 1px solid #aa6c555a;
+  border-radius: 50%;
+  content: "";
+}
+
+.hero-orbits::after {
+  right: 8%;
+  width: 42%;
+}
+
+.hero-orbits span {
+  right: 14%;
+  width: 30%;
+}
+
+.command-body .prompt-button {
+  font-weight: 600;
+}
+
+.command-submit span[aria-hidden],
+.prompt-button span[aria-hidden],
+.project-link span[aria-hidden] {
+  margin-inline-start: 5px;
+}
+
+.command-response {
+  animation: reveal-response 160ms ease-out both;
+}
+
+.command-response h3:focus {
+  outline: none;
+}
+
+.command-response:focus-within {
+  border-color: #9f6459;
+}
+
+@keyframes reveal-response {
+  from {
+    opacity: 0.65;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 680px) {
+  .hero-orbits {
+    top: 5%;
+    right: 0;
+    width: 55%;
+    opacity: 0.6;
+  }
+
+  .command-body .prompt-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .command-body .prompt-button {
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 10px;
+    padding-block: 7px;
+    line-height: 1.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-response {
+    animation: none;
   }
 }

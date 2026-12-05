@@ -4,7 +4,10 @@ import "./globals.css";
 import "./portfolio.css";
 import { LayoutProvider } from "@once-ui-system/core/next";
 import type { ReactNode } from "react";
+import { profile } from "@/content/portfolio";
 import { SiteHeader } from "@/components/layout/site-header";
+
+export const metadata = { title: profile.name };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

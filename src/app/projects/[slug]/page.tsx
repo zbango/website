@@ -15,7 +15,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   if (!project) notFound();
 
   return (
-    <main id="main" className="shell project-page">
+    <main id="main" tabIndex={-1} className="shell project-page">
       <Column gap="24">
         <div>
           <Button href="/#projects" variant="tertiary">

@@ -5,7 +5,7 @@ import { profile } from "@/content/portfolio";
 
 export default function Home() {
   return (
-    <main id="main" className="shell">
+    <main id="main" tabIndex={-1} className="shell">
       <Column as="section" className="hero" gap="20">
         <Text className="eyebrow">{profile.headline}</Text>
         <Heading as="h1" className="hero-title">
@@ -14,6 +14,9 @@ export default function Home() {
         <Text as="p" className="hero-copy">
           {profile.introduction}
         </Text>
+        <div className="hero-orbits" aria-hidden="true">
+          <span />
+        </div>
       </Column>
       <CommandConsole />
       <div className="portfolio-sections">

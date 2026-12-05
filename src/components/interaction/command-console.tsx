@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Column, Heading, Input, Row, Text } from "@once-ui-system/core";
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { PortfolioContent } from "@/components/portfolio/portfolio-content";
 import { commands, getSuggestions, resolveIntent, type Intent } from "@/lib/commands";
 
@@ -35,13 +35,22 @@ export function CommandConsole() {
   const inputRef = useRef<HTMLInputElement>(null);
   const sequence = useRef(0);
   const draft = useRef("");
+  const responseTitle = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
   const [query, setQuery] = useState("");
   const [history, setHistory] = useState<Interaction[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [announcement, setAnnouncement] = useState("");
   const latest = history[0];
 
-  function run(value: string) {
+  useEffect(() => {
+    if (latest && moveFocus.current) {
+      moveFocus.current = false;
+      responseTitle.current?.focus();
+    }
+  }, [latest]);
+
+  function run(value: string, focusResponse = false) {
     const input = value.trim();
     if (!input) return;
 
@@ -57,6 +66,7 @@ export function CommandConsole() {
       return;
     }
 
+    moveFocus.current = focusResponse;
     const id = ++sequence.current;
     setHistory((previous) => [{ id, query: input, intent }, ...previous]);
     setAnnouncement(
@@ -101,7 +111,7 @@ export function CommandConsole() {
             id={inputId}
             className="command-input"
             label="Portfolio command"
-            placeholder="Ask about projects, skills, or experience…"
+            placeholder="Ask about my work…"
             variant="ghost"
             size="xxs"
             value={query}
@@ -126,22 +136,22 @@ export function CommandConsole() {
             <Text as="p" className="submitted-query">
               {latest.query}
             </Text>
-            <Heading as="h3">
+            <Heading as="h3" ref={responseTitle} tabIndex={-1}>
               {latest.intent ? commands[latest.intent].label : "Prompt not recognized"}
             </Heading>
-            <Response intent={latest.intent} run={run} />
+            <Response intent={latest.intent} run={(value) => run(value, true)} />
           </article>
         )}
         <Column gap="8">
           <Text className="suggestion-label">{latest ? "Continue exploring" : "Try a prompt"}</Text>
-          <Row gap="8" wrap>
+          <Row className="prompt-list" gap="8" wrap>
             {getSuggestions(latest?.intent).map((intent) => (
               <Button
                 key={intent}
                 size="s"
                 variant="secondary"
                 className="prompt-button"
-                onClick={() => run(commands[intent].prompt)}
+                onClick={() => run(commands[intent].prompt, true)}
               >
                 {commands[intent].prompt} <span aria-hidden="true">↗</span>
               </Button>

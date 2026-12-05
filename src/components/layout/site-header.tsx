@@ -6,7 +6,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Row className="shell header-inner" vertical="center" horizontal="between">
-        <a className="wordmark" href="/" aria-label={`${profile.name} home`}>
+        <a className="wordmark" href="/">
           <span className="monogram" aria-hidden="true">
             S
           </span>
