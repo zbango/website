@@ -1,0 +1,130 @@
+:root {
+  color-scheme: dark;
+  --canvas: #101011;
+  --panel: #171719;
+  --raised: #1d1d20;
+  --line: #303034;
+  --ink: #f0eeeb;
+  --muted: #b3b0af;
+  --accent: #ff927f;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+html {
+  scroll-padding-top: 6rem;
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.shell {
+  width: min(100% - 80px, 1120px);
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 12px;
+  transform: translateY(-150%);
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  min-height: 72px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.monogram {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #5b3a35;
+  border-radius: 8px;
+  background: #2b201f;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+
+.hero {
+  position: relative;
+  padding-block: 92px 48px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font: 600 12px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero .hero-title {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(3.4rem, 8vw, 7.25rem);
+  font-weight: 700;
+  letter-spacing: -0.085em;
+  line-height: 0.98;
+}
+
+.hero-title span {
+  color: var(--accent);
+}
+
+.hero .hero-copy {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.6;
+}
+
+@media (max-width: 680px) {
+  .shell {
+    width: calc(100% - 36px);
+  }
+
+  .header-inner {
+    min-height: 62px;
+  }
+
+  .hero {
+    padding-block: 52px 32px;
+  }
+}
