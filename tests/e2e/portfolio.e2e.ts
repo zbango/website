@@ -24,7 +24,13 @@ function entries(page: Page) {
 }
 
 function shortcut(page: Page, name: string) {
-  return page.locator(".terminal-shortcuts").getByRole("button", { name, exact: true });
+  if (name === "/help" || name === "/clear") {
+    return page.locator(".deck-hints").getByRole("button", { name, exact: true });
+  }
+
+  return page.locator(".terminal-shortcuts button").filter({
+    has: page.getByText(name, { exact: true }),
+  });
 }
 
 async function submit(page: Page, command: string) {
@@ -503,8 +509,9 @@ test("fits both desktop review sizes and supports keyboard navigation @desktop",
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
     await expect(commandInput(page)).toBeInViewport();
     const terminal = await page.locator(".terminal-window").boundingBox();
-    expect(terminal?.width).toBeGreaterThanOrEqual(960);
-    expect(terminal?.width).toBeLessThanOrEqual(1120);
+    expect(terminal?.width).toBeGreaterThanOrEqual(width - 70);
+    const console = await page.locator(".deck-console").boundingBox();
+    expect(console?.width).toBeLessThan(width - 350);
     expect(terminal?.height).toBeGreaterThanOrEqual(height - 48);
     await expect(page.locator(".terminal-footer")).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -544,8 +551,7 @@ test("keeps the focused mobile prompt reachable when usable height shrinks @mobi
   await input.fill("/pro");
   await expect(commandPalette(page)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 530 });
-  const terminal = await page.locator(".terminal-window").boundingBox();
-  expect(terminal?.height).toBe(514);
+  await expect(page.locator(".deck-console")).toBeInViewport();
   await expect(input).toBeInViewport();
   await expect(input).toBeFocused();
   await input.press("Enter");

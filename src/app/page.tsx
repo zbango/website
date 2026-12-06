@@ -2,6 +2,7 @@ import { Background, StyleScope } from "@once-ui-system/core";
 import type { Viewport } from "next";
 import { Terminal } from "@/components/interaction/terminal";
 import "./terminal.css";
+import "./deck-rail.css";
 
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
